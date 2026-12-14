@@ -1,0 +1,502 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 1: Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Hardened Global Primitives
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isOptionalDateString(val) {
+      return val is string && val.size() <= 10 && val.matches('^(\\d{4}-\\d{2}-\\d{2})?$');
+    }
+
+    function isValidCentsNonNeg(val) {
+      return val is int && val >= 0 && val <= 100000000000;
+    }
+
+    function isValidCentsPos(val) {
+      return val is int && val > 0 && val <= 100000000000;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userProfileExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // =========================================================================
+    // Validation Blueprints (Anti-Update-Gap)
+    // =========================================================================
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'currency',
+          'monthlyTargetCents', 'notificationsEnabled', 'weekStartsOnMonday',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'currency',
+          'monthlyTargetCents', 'notificationsEnabled', 'weekStartsOnMonday',
+          'themePreference', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.currency is string && data.currency == 'BRL'
+        && isValidCentsNonNeg(data.monthlyTargetCents)
+        && data.notificationsEnabled is bool
+        && data.weekStartsOnMonday is bool
+        && (!('themePreference' in data) || (data.themePreference is string && data.themePreference in ['light', 'dark', 'system']))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomAmounts(arr) {
+      return arr is list
+        && arr.size() <= 120
+        && (arr.size() == 0 || (arr[0] is int && arr[0] > 0 && arr[0] <= 100000000000));
+    }
+
+    function isValidCustomDates(arr) {
+      return arr is list
+        && arr.size() <= 120
+        && (arr.size() == 0 || isValidDateString(arr[0]));
+    }
+
+    function isValidChallenge(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'name', 'description', 'targetAmountCents', 'savedAmountCents',
+          'startDate', 'endDate', 'durationDays', 'frequency', 'mode', 'status',
+          'installmentCount', 'firstInstallmentCents', 'lastInstallmentCents',
+          'stepCents', 'customAmountsCents', 'depositCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'description', 'targetAmountCents', 'savedAmountCents',
+          'startDate', 'endDate', 'durationDays', 'frequency', 'mode', 'status',
+          'installmentCount', 'firstInstallmentCents', 'lastInstallmentCents',
+          'stepCents', 'customAmountsCents', 'customDates', 'recalculatedFromDate',
+          'preservedSavedCents', 'depositCount', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.description is string && data.description.size() <= 500
+        && isValidCentsPos(data.targetAmountCents)
+        && isValidCentsNonNeg(data.savedAmountCents)
+        && isValidDateString(data.startDate)
+        && isValidDateString(data.endDate)
+        && data.durationDays is int && data.durationDays >= 1 && data.durationDays <= 36500
+        && data.frequency is string && data.frequency in ['daily', 'weekly', 'biweekly', 'monthly']
+        && data.mode is string && data.mode in ['fixed', 'custom', 'progressive']
+        && data.status is string && data.status in ['active', 'paused', 'completed']
+        && data.installmentCount is int && data.installmentCount >= 1 && data.installmentCount <= 36500
+        && isValidCentsNonNeg(data.firstInstallmentCents)
+        && isValidCentsNonNeg(data.lastInstallmentCents)
+        && isValidCentsNonNeg(data.stepCents)
+        && isValidCustomAmounts(data.customAmountsCents)
+        && (!('customDates' in data) || isValidCustomDates(data.customDates))
+        && (!('recalculatedFromDate' in data) || isOptionalDateString(data.recalculatedFromDate))
+        && (!('preservedSavedCents' in data) || isValidCentsNonNeg(data.preservedSavedCents))
+        && data.depositCount is int && data.depositCount >= 0 && data.depositCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeposit(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'challengeId', 'challengeName', 'amountCents', 'date',
+          'depositType', 'scheduledDate', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'challengeId', 'challengeName', 'amountCents', 'date',
+          'depositType', 'scheduledDate', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidId(data.challengeId)
+        && data.challengeName is string && data.challengeName.size() >= 2 && data.challengeName.size() <= 100
+        && isValidCentsPos(data.amountCents)
+        && isValidDateString(data.date)
+        && data.depositType is string && data.depositType in ['scheduled', 'partial', 'extra']
+        && isOptionalDateString(data.scheduledDate)
+        && data.note is string && data.note.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGoal(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'title', 'description', 'category', 'targetAmountCents',
+          'currentAmountCents', 'deadline', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'title', 'description', 'category', 'targetAmountCents',
+          'currentAmountCents', 'deadline', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.description is string && data.description.size() <= 500
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 50
+        && isValidCentsPos(data.targetAmountCents)
+        && isValidCentsNonNeg(data.currentAmountCents)
+        && isValidDateString(data.deadline)
+        && data.status is string && data.status in ['active', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGoalContribution(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'goalId', 'goalTitle', 'amountCents', 'date', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'goalId', 'goalTitle', 'amountCents', 'date', 'note', 'createdAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidId(data.goalId)
+        && data.goalTitle is string && data.goalTitle.size() >= 2 && data.goalTitle.size() <= 100
+        && isValidCentsPos(data.amountCents)
+        && isValidDateString(data.date)
+        && data.note is string && data.note.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHistoryRecord(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'sourceId', 'kind', 'referenceId', 'referenceName',
+          'movementType', 'amountCents', 'date', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'sourceId', 'kind', 'referenceId', 'referenceName',
+          'movementType', 'amountCents', 'date', 'note', 'createdAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidId(data.sourceId)
+        && data.kind is string && data.kind in ['deposit', 'goal_contribution']
+        && isValidId(data.referenceId)
+        && data.referenceName is string && data.referenceName.size() >= 2 && data.referenceName.size() <= 100
+        && data.movementType is string && data.movementType in ['scheduled', 'partial', 'extra', 'goal_contribution']
+        && isValidCentsPos(data.amountCents)
+        && isValidDateString(data.date)
+        && data.note is string && data.note.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserAchievement(data, userId, achievementId) {
+      return data.keys().hasAll([
+          'userId', 'achievementId', 'title', 'category', 'unlockedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'achievementId', 'title', 'category', 'unlockedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.achievementId is string && data.achievementId == achievementId
+        && data.achievementId.size() >= 1 && data.achievementId.size() <= 64
+        && isValidId(data.achievementId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.category is string && data.category in ['inicio', 'consistencia', 'economia', 'conclusao']
+        && data.unlockedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // User Private Profile & Preferences (PII Isolated to Owner Only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidUserProfile(incoming(), userId)
+        && isVerifiedOwner(userId)
+        && isValidId(userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Profile, Theme & Preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'monthlyTargetCents', 'notificationsEnabled',
+            'weekStartsOnMonday', 'themePreference', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Subcollection: Challenges
+      match /challenges/{challengeId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(challengeId)
+          && resource.data.userId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(challengeId)
+          && isValidChallenge(incoming(), userId)
+          && incoming().savedAmountCents == 0
+          && incoming().depositCount == 0
+          && incoming().status == 'active'
+          && (!('preservedSavedCents' in incoming()) || incoming().preservedSavedCents == 0)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if isValidChallenge(incoming(), userId)
+          && isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(challengeId)
+          && existing().userId == request.auth.uid
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          // Terminal State Lock: Completed challenges cannot be modified
+          && existing().status != 'completed'
+          && userProfileExists(userId)
+          && (
+            // Action 1: Edit Challenge Details & Future Schedule (preserves existing saved totals)
+            (incoming().status == existing().status
+              && incoming().savedAmountCents == existing().savedAmountCents
+              && incoming().depositCount == existing().depositCount
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'description', 'targetAmountCents', 'startDate', 'endDate',
+                'durationDays', 'frequency', 'mode', 'installmentCount',
+                'firstInstallmentCents', 'lastInstallmentCents', 'stepCents',
+                'customAmountsCents', 'customDates', 'recalculatedFromDate',
+                'preservedSavedCents', 'updatedAt'
+              ]))
+            ||
+            // Action 2: Pause, Resume, or Complete Challenge
+            (incoming().savedAmountCents == existing().savedAmountCents
+              && incoming().depositCount == existing().depositCount
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+            ||
+            // Action 3: Sync Saved Totals from Deposit Add/Delete
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+                'savedAmountCents', 'depositCount', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(challengeId)
+          && existing().userId == request.auth.uid
+          && userProfileExists(userId);
+      }
+
+      // Subcollection: Deposits
+      match /deposits/{depositId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(depositId)
+          && resource.data.userId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(depositId)
+          && isValidDeposit(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/challenges/$(incoming().challengeId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)/challenges/$(incoming().challengeId)).data.userId == request.auth.uid;
+
+        allow update: if isValidDeposit(incoming(), userId)
+          && isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(depositId)
+          && existing().userId == request.auth.uid
+          && incoming().userId == existing().userId
+          && incoming().challengeId == existing().challengeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId)
+          && (
+            // Action: Edit Deposit Metadata (date/note/type)
+            incoming().amountCents == existing().amountCents
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'depositType', 'scheduledDate', 'note', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(depositId)
+          && existing().userId == request.auth.uid
+          && userProfileExists(userId);
+      }
+
+      // Subcollection: Independent Financial Goals
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(goalId)
+          && resource.data.userId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(goalId)
+          && isValidGoal(incoming(), userId)
+          && incoming().currentAmountCents == 0
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if isValidGoal(incoming(), userId)
+          && isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(goalId)
+          && existing().userId == request.auth.uid
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          // Terminal State Lock: Completed goals cannot be modified
+          && existing().status != 'completed'
+          && userProfileExists(userId)
+          && (
+            // Action 1: Edit Goal Details
+            (incoming().status == existing().status
+              && incoming().currentAmountCents == existing().currentAmountCents
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'description', 'category', 'targetAmountCents', 'deadline', 'updatedAt'
+              ]))
+            ||
+            // Action 2: Add Contribution to Goal (may auto-complete when target reached)
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+                'currentAmountCents', 'status', 'updatedAt'
+              ]))
+            ||
+            // Action 3: Complete Goal
+            (incoming().currentAmountCents == existing().currentAmountCents
+              && incoming().status == 'completed'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(goalId)
+          && existing().userId == request.auth.uid
+          && userProfileExists(userId);
+      }
+
+      // Subcollection: Goal Contributions (for Financial History & Reports)
+      match /goalContributions/{contributionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(contributionId)
+          && resource.data.userId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(contributionId)
+          && isValidGoalContribution(incoming(), userId)
+          && incoming().createdAt == request.time
+          && userProfileExists(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/goals/$(incoming().goalId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)/goals/$(incoming().goalId)).data.userId == request.auth.uid;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(contributionId)
+          && existing().userId == request.auth.uid
+          && userProfileExists(userId);
+      }
+
+      // Subcollection: Consolidated Financial History (Strictly Isolated per User)
+      match /history/{historyId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(historyId)
+          && resource.data.userId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && isValidHistoryRecord(incoming(), userId)
+          && incoming().createdAt == request.time
+          && userProfileExists(userId)
+          && (
+            (incoming().kind == 'deposit'
+              && exists(/databases/$(database)/documents/users/$(userId)/challenges/$(incoming().referenceId)))
+            ||
+            (incoming().kind == 'goal_contribution'
+              && exists(/databases/$(database)/documents/users/$(userId)/goals/$(incoming().referenceId)))
+          );
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && (resource == null || existing().userId == request.auth.uid)
+          && userProfileExists(userId);
+      }
+
+      // Subcollection: Unlocked User Achievements (Strictly Isolated per User)
+      match /achievements/{achievementId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(achievementId)
+          && resource.data.userId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(achievementId)
+          && isValidUserAchievement(incoming(), userId, achievementId)
+          && incoming().unlockedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(achievementId)
+          && existing().userId == request.auth.uid
+          && userProfileExists(userId);
+      }
+    }
+  }
+}

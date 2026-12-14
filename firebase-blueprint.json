@@ -1,0 +1,565 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado e preferências financeiras do usuário autenticado no SOMAÊ.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único do usuário (Firebase Auth UID)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nome exibido na interface."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "E-mail do usuário (isolado estritamente ao proprietário)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["BRL"],
+          "description": "Moeda padrão do usuário."
+        },
+        "monthlyTargetCents": {
+          "type": "integer",
+          "description": "Meta mensal opcional de economia em centavos inteiros."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Ativa avisos visuais de depósitos pendentes ou atrasados."
+        },
+        "weekStartsOnMonday": {
+          "type": "boolean",
+          "description": "Define se o calendário inicia na segunda-feira."
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["light", "dark", "system"],
+          "description": "Preferência de tema salva na nuvem (claro, escuro ou sistema)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação do perfil."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na última atualização."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "currency",
+        "monthlyTargetCents",
+        "notificationsEnabled",
+        "weekStartsOnMonday",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Challenge": {
+      "title": "Challenge",
+      "description": "Desafio financeiro pessoal criado pelo usuário com valores monetários em centavos inteiros.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário do desafio."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nome do desafio."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Descrição opcional do desafio."
+        },
+        "targetAmountCents": {
+          "type": "integer",
+          "description": "Valor total da meta em centavos inteiros."
+        },
+        "savedAmountCents": {
+          "type": "integer",
+          "description": "Valor já economizado em centavos inteiros."
+        },
+        "startDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Data de início no formato YYYY-MM-DD."
+        },
+        "endDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Data final calculada no formato YYYY-MM-DD."
+        },
+        "durationDays": {
+          "type": "integer",
+          "description": "Prazo total do desafio em dias."
+        },
+        "frequency": {
+          "type": "string",
+          "enum": ["daily", "weekly", "biweekly", "monthly"],
+          "description": "Frequência dos depósitos programados."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["fixed", "custom", "progressive"],
+          "description": "Modalidade de economia."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "completed"],
+          "description": "Situação atual do desafio."
+        },
+        "installmentCount": {
+          "type": "integer",
+          "description": "Quantidade total de depósitos previstos no plano."
+        },
+        "firstInstallmentCents": {
+          "type": "integer",
+          "description": "Valor do primeiro depósito previsto em centavos."
+        },
+        "lastInstallmentCents": {
+          "type": "integer",
+          "description": "Valor do último depósito previsto em centavos."
+        },
+        "stepCents": {
+          "type": "integer",
+          "description": "Incremento progressivo por parcela em centavos."
+        },
+        "customAmountsCents": {
+          "type": "array",
+          "description": "Lista opcional e limitada (<= 120) de valores personalizados em centavos."
+        },
+        "customDates": {
+          "type": "array",
+          "description": "Lista opcional e limitada (<= 120) de datas personalizadas no formato YYYY-MM-DD."
+        },
+        "recalculatedFromDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "description": "Data a partir da qual as parcelas futuras foram recalculadas após edição preservando depósitos."
+        },
+        "preservedSavedCents": {
+          "type": "integer",
+          "description": "Total já economizado preservado no momento de um recálculo de parcelas futuras."
+        },
+        "depositCount": {
+          "type": "integer",
+          "description": "Total de depósitos efetivamente registrados neste desafio."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na atualização."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "targetAmountCents",
+        "savedAmountCents",
+        "startDate",
+        "endDate",
+        "durationDays",
+        "frequency",
+        "mode",
+        "status",
+        "installmentCount",
+        "firstInstallmentCents",
+        "lastInstallmentCents",
+        "stepCents",
+        "customAmountsCents",
+        "depositCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Deposit": {
+      "title": "Deposit",
+      "description": "Registro de depósito vinculado a um desafio do usuário.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário."
+        },
+        "challengeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID do desafio relacionado."
+        },
+        "challengeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nome do desafio no momento do depósito."
+        },
+        "amountCents": {
+          "type": "integer",
+          "description": "Valor depositado em centavos inteiros."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Data do depósito no formato YYYY-MM-DD."
+        },
+        "depositType": {
+          "type": "string",
+          "enum": ["scheduled", "partial", "extra"],
+          "description": "Tipo do depósito: programado, parcial ou extra."
+        },
+        "scheduledDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "description": "Data da parcela programada correspondente, se aplicável."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Observação opcional do depósito."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na atualização."
+        }
+      },
+      "required": [
+        "userId",
+        "challengeId",
+        "challengeName",
+        "amountCents",
+        "date",
+        "depositType",
+        "scheduledDate",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Meta financeira pessoal independente criada pelo usuário.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nome ou objetivo da meta."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Descrição opcional da meta."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50,
+          "description": "Categoria do objetivo."
+        },
+        "targetAmountCents": {
+          "type": "integer",
+          "description": "Valor alvo da meta em centavos inteiros."
+        },
+        "currentAmountCents": {
+          "type": "integer",
+          "description": "Valor já acumulado para esta meta em centavos inteiros."
+        },
+        "deadline": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Prazo limite no formato YYYY-MM-DD."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"],
+          "description": "Situação atual da meta."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na atualização."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "description",
+        "category",
+        "targetAmountCents",
+        "currentAmountCents",
+        "deadline",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GoalContribution": {
+      "title": "GoalContribution",
+      "description": "Aporte financeiro registrado em uma meta pessoal.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário."
+        },
+        "goalId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID da meta relacionada."
+        },
+        "goalTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Título da meta no momento do aporte."
+        },
+        "amountCents": {
+          "type": "integer",
+          "description": "Valor do aporte em centavos inteiros."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Data do aporte no formato YYYY-MM-DD."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Observação opcional do aporte."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        }
+      },
+      "required": [
+        "userId",
+        "goalId",
+        "goalTitle",
+        "amountCents",
+        "date",
+        "note",
+        "createdAt"
+      ]
+    },
+    "HistoryRecord": {
+      "title": "HistoryRecord",
+      "description": "Registro consolidado de histórico financeiro (depósitos e aportes) persistido por usuário.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário."
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID do depósito ou aporte de origem."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["deposit", "goal_contribution"],
+          "description": "Origem do lançamento."
+        },
+        "referenceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID do desafio ou meta associada."
+        },
+        "referenceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nome do desafio ou meta no momento do registro."
+        },
+        "movementType": {
+          "type": "string",
+          "enum": ["scheduled", "partial", "extra", "goal_contribution"],
+          "description": "Tipo da movimentação financeira."
+        },
+        "amountCents": {
+          "type": "integer",
+          "description": "Valor movimentado em centavos inteiros."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Data do lançamento no formato YYYY-MM-DD."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Observação opcional."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        }
+      },
+      "required": [
+        "userId",
+        "sourceId",
+        "kind",
+        "referenceId",
+        "referenceName",
+        "movementType",
+        "amountCents",
+        "date",
+        "note",
+        "createdAt"
+      ]
+    },
+    "UserAchievement": {
+      "title": "UserAchievement",
+      "description": "Conquista desbloqueada pelo usuário a partir de progresso real registrado no SOMAÊ.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário."
+        },
+        "achievementId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador da medalha desbloqueada."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Título da conquista."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["inicio", "consistencia", "economia", "conclusao"],
+          "description": "Categoria da conquista."
+        },
+        "unlockedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor no desbloqueio."
+        }
+      },
+      "required": [
+        "userId",
+        "achievementId",
+        "title",
+        "category",
+        "unlockedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Documento privado de perfil e preferências do usuário."
+    },
+    "/users/{userId}/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/Challenge" },
+      "description": "Desafios financeiros pessoais do usuário."
+    },
+    "/users/{userId}/deposits/{depositId}": {
+      "schema": { "$ref": "#/entities/Deposit" },
+      "description": "Depósitos vinculados aos desafios do usuário."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Metas financeiras independentes do usuário."
+    },
+    "/users/{userId}/goalContributions/{contributionId}": {
+      "schema": { "$ref": "#/entities/GoalContribution" },
+      "description": "Histórico de aportes em metas financeiras do usuário."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/HistoryRecord" },
+      "description": "Histórico financeiro consolidado e isolado por usuário."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/UserAchievement" },
+      "description": "Conquistas desbloqueadas persistidas por usuário."
+    }
+  }
+}

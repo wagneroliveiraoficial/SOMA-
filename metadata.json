@@ -1,0 +1,6 @@
+{
+  "name": "SOMAÊ",
+  "description": "Economize hoje, conquiste amanhã. Gerenciamento pessoal de economias, metas e desafios financeiros.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

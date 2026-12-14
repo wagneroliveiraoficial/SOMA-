@@ -1,0 +1,265 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-brand-yellow: #F5C400;
+  --color-brand-yellow-hover: #E0B200;
+  --color-brand-black: #171717;
+  --color-brand-gray: #6B7280;
+  --color-brand-surface: #FFFFFF;
+  --color-brand-canvas: #F6F6F3;
+}
+
+@layer base {
+  html {
+    font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #171717;
+    background-color: #F6F6F3;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark {
+    color: #F4F4F5;
+    background-color: #0E0E10;
+    color-scheme: dark;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #F5C400;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   SOMAÊ Dark Mode Theme System (Obsidian + Charcoal + Brand Yellow #F5C400)
+   ============================================================================ */
+html.dark body {
+  background-color: #0E0E10;
+  color: #F4F4F5;
+}
+
+/* Canvas backgrounds */
+html.dark .bg-\[\#F6F6F3\],
+html.dark .bg-\[\#F8F8F6\] {
+  background-color: #0E0E10;
+}
+
+html.dark .bg-\[\#F6F6F3\]\/60,
+html.dark .hover\:bg-\[\#F6F6F3\]:hover,
+html.dark .hover\:bg-\[\#F6F6F3\]\/60:hover {
+  background-color: #202025;
+}
+
+/* Primary elevated cards, sidebar, drawers, modals */
+html.dark .bg-white {
+  background-color: #17171A;
+}
+
+html.dark .bg-white\/90 {
+  background-color: rgba(23, 23, 26, 0.92);
+}
+
+html.dark .bg-white\/95 {
+  background-color: rgba(23, 23, 26, 0.96);
+}
+
+/* Subtle secondary surfaces and hover states */
+html.dark .bg-neutral-50,
+html.dark .hover\:bg-neutral-50:hover {
+  background-color: #202025;
+}
+
+html.dark .bg-neutral-100,
+html.dark .hover\:bg-neutral-100:hover {
+  background-color: #26262C;
+}
+
+/* Obsidian focal hero cards & dark active pills elevated slightly above card bg */
+html.dark .bg-\[\#171717\] {
+  background-color: #242429;
+  border-color: #34343B;
+}
+
+html.dark .hover\:bg-neutral-800:hover {
+  background-color: #2E2E35;
+}
+
+/* Borders & Dividers */
+html.dark .border-neutral-100,
+html.dark .border-neutral-200,
+html.dark .border-neutral-200\/90,
+html.dark .border-neutral-200\/80,
+html.dark .border-neutral-200\/70 {
+  border-color: #2A2A30;
+}
+
+html.dark .hover\:border-neutral-300:hover,
+html.dark .border-neutral-300 {
+  border-color: #3B3B44;
+}
+
+html.dark .focus\:border-\[\#171717\]:focus,
+html.dark .focus-within\:border-\[\#171717\]:focus-within {
+  border-color: #F5C400;
+}
+
+html.dark .divide-neutral-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-neutral-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #27272D;
+}
+
+/* Typography — Primary & Secondary Ink */
+html.dark .text-\[\#171717\],
+html.dark .hover\:text-\[\#171717\]:hover,
+html.dark .group:hover .group-hover\:text-\[\#171717\] {
+  color: #F4F4F5;
+}
+
+html.dark .text-\[\#6B7280\] {
+  color: #A1A1AA;
+}
+
+/* CRITICAL CONTRAST GUARD: Yellow primary buttons/badges MUST keep dark #171717 ink */
+html.dark .bg-\[\#F5C400\],
+html.dark .bg-\[\#F5C400\] *,
+html.dark .bg-\[\#F5C400\].text-\[\#171717\],
+html.dark .bg-\[\#F5C400\] .text-\[\#171717\] {
+  color: #171717;
+}
+
+html.dark .bg-\[\#F5C400\]\/25.text-\[\#171717\] {
+  color: #F5C400;
+}
+
+html.dark .border-\[\#171717\] {
+  border-color: #F5C400;
+}
+
+/* Semantic Status Surfaces in Dark Mode */
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/50,
+html.dark .hover\:bg-emerald-50:hover {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
+html.dark .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
+  color: #6EE7B7;
+}
+
+html.dark .bg-amber-50,
+html.dark .hover\:bg-amber-100:hover {
+  background-color: rgba(245, 196, 0, 0.12);
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-300 {
+  border-color: rgba(245, 196, 0, 0.35);
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-950 {
+  color: #FDE047;
+}
+
+html.dark .bg-red-50,
+html.dark .hover\:bg-red-50:hover {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+
+html.dark .border-red-200 {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+html.dark .text-red-600,
+html.dark .text-red-700 {
+  color: #FCA5A5;
+}
+
+/* Form inputs & native selects in Dark Mode */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #121215;
+  color: #F4F4F5;
+}
+
+html.dark input.bg-transparent {
+  background-color: transparent;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #71717A;
+}
+
+html.dark input[type="checkbox"] {
+  accent-color: #F5C400;
+}
+
+/* Recharts dark refinements */
+html.dark .recharts-cartesian-grid line {
+  stroke: #27272D;
+}
+
+html.dark .recharts-cartesian-axis-tick-value {
+  fill: #A1A1AA;
+}
+
+html.dark .recharts-area-curve {
+  stroke: #F5C400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Minimalist scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D4D4D8;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A1A1AA;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #3F3F46;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #52525B;
+}

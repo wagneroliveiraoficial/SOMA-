@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SOMAÊ — Economize hoje, conquiste amanhã.</title>
+    <meta name="description" content="Economize hoje, conquiste amanhã. Gerenciamento pessoal de economias, metas e desafios financeiros." />
+    <meta property="og:title" content="SOMAÊ — Economize hoje, conquiste amanhã." />
+    <meta property="og:description" content="Economize hoje, conquiste amanhã. Gerenciamento pessoal de economias, metas e desafios financeiros." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/aistudio/somae_logotipo_quadrado_59941e46.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#F5C400" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/somae_icone_amarelo_c57c3d4a.png" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/somae_icone_amarelo_c57c3d4a.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('somae_theme_preference') || 'light';
+          var isDark =
+            pref === 'dark' ||
+            (pref === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F8F8F6] text-[#171717] antialiased selection:bg-[#F5C400]/30 selection:text-[#171717]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
